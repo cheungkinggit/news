@@ -29,12 +29,12 @@ p{font-size:clamp(14px,3.8vw,16px);margin:0;color:#39485c}
 .meta a:hover{text-decoration:underline}
 footer,aside{background:white;padding:18px 3.5%}
 footer select{max-width:65%;border:1px solid #ccd5e3;background:white;color:#142a49;border-radius:5px;padding:8px}
-aside{padding-top:0}
+aside{padding:0 8px 18px;text-align:center;font-size:11px;line-height:1.6;color:#627084}
 </style>
 <div class="brand" role="heading" aria-level="1"><span class="mark" aria-hidden="true">K</span><span>King’s <i>News</i></span></div><header><time></time><nav aria-label="新聞版面"><a href="?v=5">Edu</a><a href="?page=main&amp;v=5">Main</a></nav></header>
 <main>載入中…</main>
-<footer>往期簡報<select aria-label="選擇簡報日期"></select></footer>
-<aside>香港時間編輯 · 日期為原文刊出日 · 部分圖片為示意相片</aside>
+<footer>舊新聞<select aria-label="選擇舊新聞日期"></select></footer>
+<aside aria-live="polite"></aside>
 <script>
 const $=s=>document.querySelector(s),el=(tag,str)=>{let n=document.createElement(tag);n.textContent=str;return n},picker=$('select')
 let general
@@ -61,7 +61,24 @@ function draw(){
  card.append(fig,box);$('main').append(card)
  })
 }
+async function updated(day,token){
+ const path=(general?'main/':'')+day+'.json'
+ const original={'2026-12-31.json':'2026-12-31T08:04:57Z','main/2026-12-31.json':'2026-12-31T08:31:36Z'}
+ let stamp=original[path]
+ try{
+  const res=await fetch('https://api.github.com/repos/cheungkinggit/news/commits?path='+path+'&per_page=1')
+  if(res.ok){
+   const [last]=await res.json()
+   if(!last.commit.message.startsWith('Migrate King’s News')||!stamp)stamp=last.commit.committer.date
+  }
+ }catch{}
+ if(token!==seq)return
+ const parts=stamp?new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Hong_Kong',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(stamp)):[]
+ const t=Object.fromEntries(parts.map(p=>[p.type,p.value]))
+ $('aside').textContent=stamp?'更新時間 '+t.year+'年'+t.month+'月'+t.day+'日 '+t.hour+':'+t.minute+'（香港時間）':'暫時未能取得更新時間'
+}
 async function show(){
+ $('aside').textContent=''
  let token=++seq
  general=new URLSearchParams(location.search).get('page')==='main'
  document.querySelectorAll('nav a').forEach((a,i)=>{if(i===+general)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})
@@ -73,7 +90,7 @@ async function show(){
  if(token!==seq)return;let data=await read(day);if(token!==seq)return
  items=data;picker.replaceChildren(...dates.map((v,i)=>new Option((i?'':'最新 · ')+v,v)));picker.value=day
  $('time').textContent=new Date(day+'T12:00:00+08:00').toLocaleDateString('zh-HK',{timeZone:'Asia/Hong_Kong',year:'numeric',month:'2-digit',day:'2-digit',weekday:'short'})
- draw();scrollTo(0,0)
+ draw();updated(day,token);scrollTo(0,0)
  }catch{if(token!==seq)return;$('main').textContent='簡報暫時未能載入，請稍後重新整理。'}
 }
 
