@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-HK"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>King’s News</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;max-width:720px;background:#e1e6ed;color:#101e34;font:15px/1.48 system-ui,"PingFang HK",sans-serif}
+header,footer,.meta{display:flex;align-items:center;justify-content:space-between}
+header{padding:12px 3.5%;background:#101f39;color:white;border-bottom:3px solid #4275cf}
+time{font-size:clamp(11px,3.1vw,14px);font-weight:500;font-variant-numeric:tabular-nums}
+nav{display:flex;padding:3px;background:#263955;border-radius:7px}
+nav a{padding:8px clamp(6px,2.3vw,16px);font:600 clamp(12px,3.4vw,14px) system-ui;color:#dae5fa;text-decoration:none;border-radius:5px}
+nav a[aria-current]{color:#122948;background:white}
+article{display:grid;grid-template-columns:clamp(78px,24vw,134px) 1fr;gap:3.5%;padding:13px 3.5% 9px;background:white;border-bottom:1px solid #dfe5ee}
+article:nth-child(even){background:#edf2f8}
+figure{position:relative;aspect-ratio:1;margin:1px 0;background:#d2dcea;border-radius:5px;overflow:hidden;display:grid;place-items:center;align-self:start;font:600 20px system-ui;color:#50627b}
+img{position:absolute;width:100%;height:100%;object-fit:cover;inset:0}
+small{position:absolute;top:0;left:0;background:#101f39ee;color:white;border-radius:0 0 5px 0;font:700 11px/1 system-ui;letter-spacing:.05em;padding:5px 7px}
+.related{font-size:12px;color:#27558a;display:inline-block;padding:2px 0 5px;text-decoration:none}
+.brand{display:flex;align-items:center;justify-content:center;gap:9px;background:#101f39;color:white;font:700 clamp(30px,8vw,40px)/1.1 Georgia,serif;letter-spacing:-1.15px;padding:14px 0 10px}
+.brand i{font-weight:400;color:#e4c38a}
+.mark{display:grid;place-items:center;font:700 22px/1 Georgia,serif;color:#101f39;background:#e4c38a;width:29px;height:32px;clip-path:polygon(0 0,25% 16%,50% 0,75% 16%,100% 0,100% 83%,50% 100%,0 83%);padding:3px 2px 2px 0}
+header{padding:5px 3.5% 8px;border-bottom:2px solid #c39b58}
+nav a{min-width:56px;text-align:center;padding:7px 12px}
+time{font-size:13px}
+h2{margin:0 0 4px;font-size:clamp(16px,4.45vw,20px);line-height:1.35}
+p{font-size:clamp(14px,3.8vw,16px);margin:0;color:#39485c}
+.meta,footer,aside{font-size:12px;color:#53637a}
+.meta{gap:3px;flex-wrap:wrap;margin-top:2px}
+.meta a{color:#174da0;font-weight:600;font-size:13px;text-decoration:none;padding:5px 0;white-space:nowrap;margin-left:auto}
+.meta a:hover{text-decoration:underline}
+footer,aside{background:white;padding:18px 3.5%}
+footer select{max-width:65%;border:1px solid #ccd5e3;background:white;color:#142a49;border-radius:5px;padding:8px}
+aside{padding-top:0}
+</style>
+<div class="brand" role="heading" aria-level="1"><span class="mark" aria-hidden="true">K</span><span>King’s <i>News</i></span></div><header><time></time><nav aria-label="新聞版面"><a href="?v=5">Edu</a><a href="?page=main&amp;v=5">Main</a></nav></header>
+<main>載入中…</main>
+<footer>往期簡報<select aria-label="選擇簡報日期"></select></footer>
+<aside>香港時間編輯 · 日期為原文刊出日 · 部分圖片為示意相片</aside>
+<script>
+const $=s=>document.querySelector(s),el=(tag,str)=>{let n=document.createElement(tag);n.textContent=str;return n},picker=$('select')
+let general
+function badge(region){
+ const code=codes[region]||region
+ return el('small',({GB:'UK',US:'USA'})[code]||(/^[A-Z]{2,5}$/.test(code)?code:'INTL'))
+}
+const codes={'香港':'HK','美國':'USA','英國':'UK','澳洲':'AU','澳大利亞':'AU','中國':'CN','日本':'JP','南韓':'KR','新加坡':'SG','加拿大':'CA','國際':'INTL','台灣':'TW','新西蘭':'NZ','歐盟':'EU','俄羅斯':'RU','德國':'DE','法國':'FR','印度':'IN','澳門':'MO'}
+let dates,items,seq=0
+async function read(path){let r=await fetch((general?'main/':'')+path+'.json',{cache:'no-cache'});if(!r.ok)throw Error();return r.json()}
+function draw(){
+ $('main').replaceChildren()
+ items.forEach((row,i)=>{
+ let [region,source,title,body,date,url,photo]=row
+ let card=el('article',''),fig=el('figure',String(i+1).padStart(2,'0')),pic=new Image(),box=el('div',''),d=el('div',''),a=el('a','閱讀原文 ↗')
+ pic.alt='';pic.loading=$('main').children.length<3?'eager':'lazy';pic.onerror=()=>pic.remove();pic.src=photo;fig.append(pic,badge(region))
+ a.href=url;a.target='_blank';a.rel='noopener noreferrer'
+ d.className='meta';d.append(el('span',source+' · '+date.slice(5).replace('-','/')),a)
+ box.append(el('h2',title),el('p',body),d)
+ for(const [name,link] of row[7]||[]){
+ if(!link.startsWith('https://'))continue
+ let extra=el('a',name+' ↗');extra.className='related';extra.href=link;extra.target='_blank';extra.rel='noopener noreferrer';box.append(extra,el('br',''))
+ }
+ card.append(fig,box);$('main').append(card)
+ })
+}
+async function show(){
+ let token=++seq
+ general=new URLSearchParams(location.search).get('page')==='main'
+ document.querySelectorAll('nav a').forEach((a,i)=>{if(i===+general)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})
+ document.title='King’s News · '+(general?'Main':'Edu')
+ scrollTo(0,0)
+ try{
+ dates=await read('dates')
+ let day=dates.includes(location.hash.slice(1))?location.hash.slice(1):dates[0]
+ if(token!==seq)return;let data=await read(day);if(token!==seq)return
+ items=data;picker.replaceChildren(...dates.map((v,i)=>new Option((i?'':'最新 · ')+v,v)));picker.value=day
+ $('time').textContent=new Date(day+'T12:00:00+08:00').toLocaleDateString('zh-HK',{timeZone:'Asia/Hong_Kong',year:'numeric',month:'2-digit',day:'2-digit',weekday:'short'})
+ draw();scrollTo(0,0)
+ }catch{if(token!==seq)return;$('main').textContent='簡報暫時未能載入，請稍後重新整理。'}
+}
+
+document.querySelectorAll('nav a').forEach(a=>a.onclick=e=>{
+ if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return
+ e.preventDefault();history.pushState(null,'',a.href);show()
+})
+onpopstate=show
+picker.onchange=()=>{history.pushState(null,'',location.search+(picker.value===dates[0]?'':'#'+picker.value)||location.pathname);show()}
+show()
+</script></html>
